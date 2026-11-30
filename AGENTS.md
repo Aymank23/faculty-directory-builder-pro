@@ -5,3 +5,4 @@
 - Legacy `intellectual_contributions` writes sync to canonical via DB triggers (insert creates/links; update applies only safe, unreviewed, single-author changes and turns everything else into change requests). Why: no second source of truth and no silent overwrite of reviewed data.
 - AE vs IC routing for CV items lives in `routeIcOrAe` in the parse-cv parser and follows the `classification_policies` crosswalk; ambiguous items go to review. Why: activities must not inflate IC totals.
 - Evidence attachment is validated server-side in `attach_canonical_evidence` (path, type, size, existence). Why: client checks alone are bypassable.
+- Faculty Directory year presentation and filter choices use `src/lib/facultyDirectory.ts`; unchanged degree dates retain their stored precision. Why: year-only editing must not silently erase original dates.

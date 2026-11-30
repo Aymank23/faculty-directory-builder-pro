@@ -30,7 +30,7 @@ const HISTORICAL_TO_81: Record<string, Table81Type> = {
   'Other IC Type Selected by the School': 'All Other ICs',
 };
 
-export const HISTORICAL_TYPES = [...Object.keys(HISTORICAL_TO_81), 'Needs Review', 'Not Applicable'];
+export const HISTORICAL_TYPES = [...Object.keys(HISTORICAL_TO_81), 'Edited Scholarly Book', 'Needs Review', 'Not Applicable'];
 
 export function deriveTable81Type(historical?: string | null): Table81Type | null {
   if (!historical) return null;

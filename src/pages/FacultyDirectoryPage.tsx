@@ -17,6 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Users, Pencil, Trash2, Search, RotateCcw, Columns3, AlertTriangle, Filter as FilterIcon } from 'lucide-react';
 import { departments, campuses, academicRanks, ftPtStatuses, highestDegrees, facultyQualifications, facultySufficiencies, tenureStatuses, disciplines } from '@/lib/constants';
 import { normalizeNA, normalizeField, normalizeDepartment, normalizeDiscipline } from '@/lib/normalize';
+import { degreeYear, degreeDateForSave, directoryFtPtOptions } from '@/lib/facultyDirectory';
 
 /* ── Multi-select filter helper ───────────────────────── */
 const MultiSelectFilter = ({ label, options, selected, onChange, width = 'w-44' }: {
@@ -91,7 +92,7 @@ const allColumns: ColumnDef[] = [
   { key: 'faculty_sufficiency', label: 'Participation', pinned: true, defaultVisible: true, render: f => f.faculty_sufficiency ? <Badge variant={f.faculty_sufficiency === 'Participating' ? 'default' : 'outline'} className="text-xs">{f.faculty_sufficiency}</Badge> : '—' },
   { key: 'tenure_status', label: 'Tenure Status', defaultVisible: true, render: f => <span className="text-xs">{f.tenure_status || '—'}</span> },
   { key: 'highest_degree', label: 'Degree', defaultVisible: true, render: f => f.highest_degree || '—' },
-  { key: 'highest_degree_date', label: 'Degree Date', defaultVisible: false, render: f => <span className="text-xs">{f.highest_degree_date || '—'}</span> },
+  { key: 'highest_degree_date', label: 'Degree Date', defaultVisible: false, render: f => <span className="text-xs">{degreeYear(f.highest_degree_date) || '—'}</span> },
   { key: 'degree_major', label: 'Major', defaultVisible: false, render: f => <span className="text-xs">{f.degree_major || '—'}</span> },
   { key: 'degree_institution', label: 'Institution', defaultVisible: false, render: f => <span className="text-xs max-w-[180px] truncate block">{f.degree_institution || '—'}</span> },
   { key: 'degree_country', label: 'Country', defaultVisible: false, render: f => <span className="text-xs">{f.degree_country || '—'}</span> },
@@ -164,7 +165,7 @@ const FacultyDirectoryPage = () => {
   const disciplineOptions = useMemo(() => distinct('discipline'), [faculty]);
   const campusOptions = useMemo(() => distinct('campus'), [faculty]);
   const rankOptions = useMemo(() => distinct('academic_rank'), [faculty]);
-  const ftPtOptions = useMemo(() => distinct('ft_pt_status'), [faculty]);
+  const ftPtOptions = useMemo(() => directoryFtPtOptions(distinct('ft_pt_status')), [faculty]);
   const classOptions = useMemo(() => distinct('faculty_qualification'), [faculty]);
   const suffOptions = useMemo(() => distinct('faculty_sufficiency'), [faculty]);
   const tenureOptions = useMemo(() => distinct('tenure_status'), [faculty]);
@@ -251,7 +252,7 @@ const FacultyDirectoryPage = () => {
       first_name: f.first_name || '', last_name: f.last_name || '', middle_names: f.middle_names || '',
       title: f.title || '', department: f.department || '',
       campus: f.campus || '', academic_rank: f.academic_rank || '', ft_pt_status: f.ft_pt_status || 'FT',
-      highest_degree: f.highest_degree || '', highest_degree_date: f.highest_degree_date || '',
+      highest_degree: f.highest_degree || '', highest_degree_date: degreeYear(f.highest_degree_date),
       date_joining_aksob: f.date_joining_aksob || '', employee_id: f.employee_id || '',
       discipline_program: f.discipline_program || '', discipline: f.discipline || '', email: f.email || '',
       faculty_qualification: f.faculty_qualification || '', faculty_sufficiency: f.faculty_sufficiency || '',
@@ -263,10 +264,17 @@ const FacultyDirectoryPage = () => {
 
   const handleSave = async () => {
     if (!editFaculty) return;
+    if (editForm.highest_degree_date && !/^\d{4}$/.test(editForm.highest_degree_date)) {
+      toast.error('Enter the highest degree year as YYYY');
+      return;
+    }
     setSaving(true);
     const payload: Record<string, any> = {};
     for (const [key, val] of Object.entries(editForm)) {
       let v: any = (val as string) || null;
+      if (key === 'highest_degree_date') {
+        v = degreeDateForSave(String(val || ''), editFaculty.highest_degree_date);
+      }
       // Canonicalize department aliases on save so future filters see one bucket.
       if (key === 'department' && v) {
         const canon = normalizeDepartment(v);
@@ -581,7 +589,7 @@ const FacultyDirectoryPage = () => {
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Date of Highest Degree</Label><Input type="date" value={editForm.highest_degree_date} onChange={e => setEditForm((f: any) => ({ ...f, highest_degree_date: e.target.value }))} /></div>
+                <div className="space-y-2"><Label htmlFor="highest-degree-year">Date of Highest Degree</Label><Input id="highest-degree-year" inputMode="numeric" placeholder="YYYY" maxLength={4} value={editForm.highest_degree_date} onChange={e => setEditForm((f: any) => ({ ...f, highest_degree_date: e.target.value.replace(/\D/g, '').slice(0, 4) }))} /></div>
                 <div className="space-y-2"><Label>Date Joining AKSOB</Label><Input type="date" value={editForm.date_joining_aksob} onChange={e => setEditForm((f: any) => ({ ...f, date_joining_aksob: e.target.value }))} /></div>
               </div>
               <div className="grid grid-cols-2 gap-4">

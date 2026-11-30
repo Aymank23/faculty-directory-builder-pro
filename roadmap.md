@@ -1,5 +1,12 @@
 # Roadmap — AKSOB Dashboard V2 (Rev. 2 baseline, pilot only)
 
+## Dashboard adjustments — 30 Nov 2026
+- [x] Display and edit highest degree dates as YYYY in Faculty Directory.
+- [x] Remove Part Timer from Faculty Directory filter choices without deleting records.
+- [x] Add Edited Scholarly Book to the historical reporting type dropdown (existing Table 8.1 mappings unchanged).
+- [x] Run focused regression tests — 13 passed; preview build OK.
+- [ ] Signed-in click-through — blocked: no app account matches the requesting user's session.
+
 ## Earlier work
 - [x] Backups 2026-09-05, pilot reconciliation v2, CV archive, 8-section remediation
 
