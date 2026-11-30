@@ -1,32 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { useState, useEffect, ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
-
-export type UserRole = 'admin' | 'hod' | 'faculty';
-
-interface AuthUser {
-  id: string;
-  username: string;
-  full_name: string;
-  role: UserRole;
-  department: string | null;
-  campus: string | null;
-  must_change_password: boolean;
-}
-
-interface AuthContextType {
-  user: AuthUser | null;
-  loading: boolean;
-  login: (username: string, password: string) => Promise<{ error?: string }>;
-  logout: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | null>(null);
-
-export const useAuth = () => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be inside AuthProvider');
-  return ctx;
-};
+import { AuthContext, type AuthUser, type UserRole } from './authState';
+export { useAuth } from './authState';
+export type { UserRole } from './authState';
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
