@@ -14,6 +14,7 @@ export const CANONICAL_DISCIPLINES = [
   'ACC & FIN',
   'HOM',
   'ITM',
+  'SUP',
   'FIN & MGT',
   'ITM & SUP',
   'MGT & SUP',

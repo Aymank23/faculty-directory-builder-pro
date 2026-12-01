@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { degreeYear, degreeDateForSave, directoryFtPtOptions } from '@/lib/facultyDirectory';
 import { campuses, disciplines } from '@/lib/constants';
 import { normalizeDiscipline } from '@/lib/normalize';
+import { CANONICAL_DISCIPLINES } from '@/lib/disciplines';
 
 describe('Faculty Directory adjustments', () => {
+  it('offers SUP as a standalone AACSB discipline', () => {
+    expect(disciplines).toContain('SUP');
+    expect(CANONICAL_DISCIPLINES).toContain('SUP');
+    expect(normalizeDiscipline('SUP')).toBe('SUP');
+  });
+
   it('shows highest degree dates as YYYY', () => {
     expect(degreeYear('2007-06-15')).toBe('2007');
     expect(degreeYear('06/15/2007')).toBe('2007');

@@ -14,7 +14,7 @@ export const departments = [
 // AACSB Disciplines — short codes from the LAU AKSOB database.
 // Separate analytical dimension from Department.
 export const disciplines = [
-  'MGT', 'ECO', 'FIN', 'MKT', 'ACC', 'ACC & FIN', 'HOM', 'ITM',
+  'MGT', 'ECO', 'FIN', 'MKT', 'ACC', 'ACC & FIN', 'HOM', 'ITM', 'SUP',
   'FIN & MGT', 'ITM & SUP', 'MGT & SUP', 'MGT & MKT & SUP',
   'MGT & MKT', 'ACC & SUP', 'ECO & FIN', 'ITM & MGT & SUP',
 ];
