@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { degreeYear, degreeDateForSave, directoryFtPtOptions } from '@/lib/facultyDirectory';
-import { campuses, disciplines } from '@/lib/constants';
+import { campuses, disciplines, highestDegrees } from '@/lib/constants';
 import { normalizeDiscipline } from '@/lib/normalize';
 import { CANONICAL_DISCIPLINES } from '@/lib/disciplines';
 
@@ -9,6 +9,17 @@ describe('Faculty Directory adjustments', () => {
     expect(disciplines).toContain('SUP');
     expect(CANONICAL_DISCIPLINES).toContain('SUP');
     expect(normalizeDiscipline('SUP')).toBe('SUP');
+  });
+
+  it('offers every requested highest degree option once', () => {
+    expect(highestDegrees).toEqual(expect.arrayContaining([
+      'BT', 'EMA', 'EMBA', 'JID', 'LLM', 'MD', 'MSA', 'MMB', 'MPA', 'PDBP', 'SJD',
+    ]));
+    expect(highestDegrees.filter(degree => degree === 'MD')).toHaveLength(1);
+  });
+
+  it('removes Other from the highest degree options', () => {
+    expect(highestDegrees).not.toContain('Other');
   });
 
   it('shows highest degree dates as YYYY', () => {

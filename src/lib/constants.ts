@@ -39,7 +39,10 @@ export const ftPtStatuses = ['FT', 'PT', 'Adjunct'];
 
 export const academicRanks = ['Professor', 'Associate Professor', 'Assistant Professor', 'Lecturer', 'Instructor', 'Visiting Professor', 'Senior Instructor', 'Practice Lecturer', 'Practice Instructor', 'Visiting Lecturer', 'Not Applicable'];
 
-export const highestDegrees = ['PhD', 'DBA', 'EdD', 'MBA', 'MS', 'MA', 'BS', 'BA', 'JD', 'DSc', 'Other'];
+export const highestDegrees = [
+  'PhD', 'DBA', 'EdD', 'MBA', 'MS', 'MA', 'BS', 'BA', 'JD', 'DSc',
+  'BT', 'EMA', 'EMBA', 'JID', 'LLM', 'MD', 'MSA', 'MMB', 'MPA', 'PDBP', 'SJD',
+];
 
 export const terms = ['Fall 2025', 'Spring 2026'];
 
