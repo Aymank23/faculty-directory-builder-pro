@@ -254,7 +254,7 @@ const FacultyDirectoryPage = () => {
       campus: f.campus || '', academic_rank: f.academic_rank || '', ft_pt_status: f.ft_pt_status || 'FT',
       highest_degree: f.highest_degree || '', highest_degree_date: degreeYear(f.highest_degree_date),
       date_joining_aksob: f.date_joining_aksob || '', employee_id: f.employee_id || '',
-      discipline_program: f.discipline_program || '', discipline: f.discipline || '', email: f.email || '',
+      discipline_program: f.discipline_program || '', discipline: f.discipline ? normalizeDiscipline(f.discipline) : '', email: f.email || '',
       faculty_qualification: f.faculty_qualification || '', faculty_sufficiency: f.faculty_sufficiency || '',
       tenure_status: f.tenure_status || '', admin_title: f.admin_title || '',
       degree_major: f.degree_major || '', degree_institution: f.degree_institution || '',
@@ -280,7 +280,7 @@ const FacultyDirectoryPage = () => {
         const canon = normalizeDepartment(v);
         v = canon === 'N/A' ? null : canon;
       }
-      // Canonicalize discipline codes on save (MGT/ECO/FIN/MKT/ACC/HTM/ITM).
+      // Canonicalize discipline codes on save, including legacy HTM → HOM.
       if (key === 'discipline' && v) {
         const canon = normalizeDiscipline(v);
         v = canon === 'N/A' ? null : canon;

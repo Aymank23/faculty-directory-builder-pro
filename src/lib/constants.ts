@@ -13,9 +13,16 @@ export const departments = [
 
 // AACSB Disciplines — short codes from the LAU AKSOB database.
 // Separate analytical dimension from Department.
-export const disciplines = ['MGT', 'ECO', 'FIN', 'MKT', 'ACC', 'ACC & FIN', 'HTM', 'ITM'];
+export const disciplines = [
+  'MGT', 'ECO', 'FIN', 'MKT', 'ACC', 'ACC & FIN', 'HOM', 'ITM',
+  'FIN & MGT', 'ITM & SUP', 'MGT & SUP', 'MGT & MKT & SUP',
+  'MGT & MKT', 'ACC & SUP', 'ECO & FIN', 'ITM & MGT & SUP',
+];
 
-export const campuses = ['Beirut', 'Byblos', 'Online'];
+export const campuses = [
+  'Beirut', 'Byblos', 'Online',
+  'Beirut & Byblos', 'Beirut & Online', 'Byblos & Online', 'Beirut & Byblos & Online',
+];
 
 export const icCategories = ['Basic/Discovery Scholarship', 'Applied/Integration/Application Scholarship', 'Teaching & Learning Scholarship', 'Applied/Integration Scholarship'];
 

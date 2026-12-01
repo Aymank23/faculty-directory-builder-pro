@@ -1,5 +1,11 @@
 # Roadmap — AKSOB Dashboard V2 (Rev. 2 baseline, pilot only)
 
+## Dashboard adjustments — 1 Dec 2026
+- [x] Rename AACSB discipline HTM to HOM while continuing to recognize existing HTM values.
+- [x] Add the eight requested AACSB discipline combinations.
+- [x] Add the four requested multi-campus choices.
+- [x] Run focused regression tests and verify the directory editor while signed in.
+
 ## Dashboard adjustments — 30 Nov 2026
 - [x] Display and edit highest degree dates as YYYY in Faculty Directory.
 - [x] Remove Part Timer from Faculty Directory filter choices without deleting records.

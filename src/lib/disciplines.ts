@@ -1,8 +1,8 @@
 // AACSB Discipline canonicalization.
 //
 // The Excel "Disciplines" column carries short codes (MGT, ECO, FIN, MKT,
-// ACC, ACC & FIN, HTM, ITM). Discipline is a separate analytical dimension
-// from Department and is used across filters, tables, charts, and AACSB
+// ACC, HOM, ITM) and approved combinations. Discipline is a separate analytical
+// dimension from Department and is used across filters, tables, charts, and AACSB
 // reports.
 
 export const CANONICAL_DISCIPLINES = [
@@ -12,8 +12,16 @@ export const CANONICAL_DISCIPLINES = [
   'MKT',
   'ACC',
   'ACC & FIN',
-  'HTM',
+  'HOM',
   'ITM',
+  'FIN & MGT',
+  'ITM & SUP',
+  'MGT & SUP',
+  'MGT & MKT & SUP',
+  'MGT & MKT',
+  'ACC & SUP',
+  'ECO & FIN',
+  'ITM & MGT & SUP',
 ] as const;
 
 export type CanonicalDiscipline = typeof CANONICAL_DISCIPLINES[number];
@@ -37,8 +45,9 @@ const DISCIPLINE_ALIASES: Record<string, CanonicalDiscipline> = {
   'acc&fin': 'ACC & FIN',
   'accandfin': 'ACC & FIN',
   'accfin': 'ACC & FIN',
-  htm: 'HTM',
-  hospitality: 'HTM',
+  hom: 'HOM',
+  htm: 'HOM',
+  hospitality: 'HOM',
   itm: 'ITM',
   itom: 'ITM',
   it: 'ITM',

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { degreeYear, degreeDateForSave, directoryFtPtOptions } from '@/lib/facultyDirectory';
+import { campuses, disciplines } from '@/lib/constants';
+import { normalizeDiscipline } from '@/lib/normalize';
 
 describe('Faculty Directory adjustments', () => {
   it('shows highest degree dates as YYYY', () => {
@@ -18,5 +20,24 @@ describe('Faculty Directory adjustments', () => {
   it('removes Part Timer from filters but retains Part-Time', () => {
     expect(directoryFtPtOptions(['Adjunct', 'Full-Time', 'Part timer', 'Part Timer', 'Part-Time']))
       .toEqual(['Adjunct', 'Full-Time', 'Part-Time']);
+  });
+
+  it('uses HOM and recognizes existing HTM discipline values', () => {
+    expect(disciplines).toContain('HOM');
+    expect(disciplines).not.toContain('HTM');
+    expect(normalizeDiscipline('HTM')).toBe('HOM');
+  });
+
+  it('offers all eight requested discipline combinations', () => {
+    expect(disciplines).toEqual(expect.arrayContaining([
+      'FIN & MGT', 'ITM & SUP', 'MGT & SUP', 'MGT & MKT & SUP',
+      'MGT & MKT', 'ACC & SUP', 'ECO & FIN', 'ITM & MGT & SUP',
+    ]));
+  });
+
+  it('offers all four requested campus combinations', () => {
+    expect(campuses).toEqual(expect.arrayContaining([
+      'Beirut & Byblos', 'Beirut & Online', 'Byblos & Online', 'Beirut & Byblos & Online',
+    ]));
   });
 });
