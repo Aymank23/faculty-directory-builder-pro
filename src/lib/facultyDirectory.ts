@@ -13,3 +13,13 @@ export function degreeDateForSave(year: string, original?: string | null): strin
 export function directoryFtPtOptions(options: string[]): string[] {
   return options.filter((option) => !/^part[\s-]*timer$/i.test(option.trim()));
 }
+/** Map any stored FT/PT spelling to the dropdown value the database keeps, so saved choices reappear. */
+export function ftPtFormValue(value?: string | null): string {
+  const raw = String(value ?? '').trim();
+  const key = raw.toLowerCase().replace(/[\s_-]+/g, '');
+  if (!key) return '';
+  if (key === 'ft' || key === 'fulltime' || key === 'fulltimer') return 'Full-Time';
+  if (key === 'pt' || key === 'parttime' || key === 'parttimer') return 'Part-Time';
+  if (key === 'adjunct') return 'Adjunct';
+  return raw;
+}

@@ -17,7 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Users, Pencil, Trash2, Search, RotateCcw, Columns3, AlertTriangle, Filter as FilterIcon } from 'lucide-react';
 import { departments, campuses, academicRanks, ftPtStatuses, highestDegrees, facultyQualifications, facultySufficiencies, tenureStatuses, disciplines } from '@/lib/constants';
 import { normalizeNA, normalizeField, normalizeDepartment, normalizeDiscipline } from '@/lib/normalize';
-import { degreeYear, degreeDateForSave, directoryFtPtOptions } from '@/lib/facultyDirectory';
+import { degreeYear, degreeDateForSave, directoryFtPtOptions, ftPtFormValue } from '@/lib/facultyDirectory';
 
 /* ── Multi-select filter helper ───────────────────────── */
 const MultiSelectFilter = ({ label, options, selected, onChange, width = 'w-44' }: {
@@ -251,7 +251,7 @@ const FacultyDirectoryPage = () => {
     setEditForm({
       first_name: f.first_name || '', last_name: f.last_name || '', middle_names: f.middle_names || '',
       title: f.title || '', department: f.department || '',
-      campus: f.campus || '', academic_rank: f.academic_rank || '', ft_pt_status: f.ft_pt_status || 'FT',
+      campus: f.campus || '', academic_rank: f.academic_rank || '', ft_pt_status: ftPtFormValue(f.ft_pt_status) || 'Full-Time',
       highest_degree: f.highest_degree || '', highest_degree_date: degreeYear(f.highest_degree_date),
       date_joining_aksob: f.date_joining_aksob || '', employee_id: f.employee_id || '',
       discipline_program: f.discipline_program || '', discipline: f.discipline ? normalizeDiscipline(f.discipline) : '', email: f.email || '',
@@ -458,14 +458,13 @@ const FacultyDirectoryPage = () => {
                 </p>
               </div>
             ) : (
-              <div className="overflow-auto">
-                <Table>
+              <Table containerClassName="directory-scroll max-h-[calc(100vh-18rem)] min-h-[16rem]">
                   <TableHeader>
                     <TableRow>
                       {activeColumns.map(col => (
-                        <TableHead key={col.key} className="text-xs whitespace-nowrap">{col.label}</TableHead>
+                        <TableHead key={col.key} className="sticky top-0 z-10 bg-card text-xs whitespace-nowrap">{col.label}</TableHead>
                       ))}
-                      <TableHead className="text-right text-xs">Actions</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-card text-right text-xs">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -491,7 +490,6 @@ const FacultyDirectoryPage = () => {
                     })}
                   </TableBody>
                 </Table>
-              </div>
             )}
           </CardContent>
         </Card>
@@ -577,7 +575,7 @@ const FacultyDirectoryPage = () => {
                   <Label>FT/PT Status</Label>
                   <Select value={editForm.ft_pt_status} onValueChange={v => setEditForm((f: any) => ({ ...f, ft_pt_status: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{ftPtStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ftPtStatuses.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">

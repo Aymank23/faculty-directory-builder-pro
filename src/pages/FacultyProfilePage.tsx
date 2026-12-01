@@ -16,6 +16,7 @@ import { User, GraduationCap, Briefcase, Heart, Award, Upload, Pencil, BookOpen,
 import { onlyIcs, onlyAcademicEngagement, verificationLabel } from '@/lib/icMetrics';
 import { toast } from 'sonner';
 import { departments, campuses, academicRanks, ftPtStatuses, highestDegrees, tenureStatuses } from '@/lib/constants';
+import { ftPtFormValue } from '@/lib/facultyDirectory';
 import { normalizeDepartment } from '@/lib/normalize';
 import { repairQualification } from '@/lib/qualifications';
 import { repairService } from '@/lib/services';
@@ -118,7 +119,7 @@ const FacultyProfilePage = () => {
         title: profile.title || '', employee_id: profile.employee_id || '',
         department: profile.department || '', campus: profile.campus || '',
         academic_rank: profile.academic_rank || '', admin_title: profile.admin_title || '',
-        ft_pt_status: profile.ft_pt_status || '', email: profile.email || '',
+        ft_pt_status: ftPtFormValue(profile.ft_pt_status), email: profile.email || '',
         tenure_status: profile.tenure_status || '',
         highest_degree: profile.highest_degree || '', highest_degree_date: profile.highest_degree_date || '',
         degree_major: profile.degree_major || '', degree_institution: profile.degree_institution || '',
@@ -239,7 +240,7 @@ const FacultyProfilePage = () => {
                 <Label>FT/PT Status</Label>
                 <Select value={form.ft_pt_status || ''} onValueChange={v => setForm({ ...form, ft_pt_status: v })}>
                   <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>{ftPtStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                  <SelectContent>{ftPtStatuses.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">

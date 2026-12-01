@@ -35,7 +35,12 @@ export const abdcRanks = ['A*', 'A', 'B', 'C', 'Not Ranked'];
 export const icStatuses = ['draft', 'under_review', 'verified', 'rejected'];
 
 // Adjunct is a staffing status (practitioner / part-time faculty), not an academic rank.
-export const ftPtStatuses = ['FT', 'PT', 'Adjunct'];
+/** Short labels shown in dropdowns; values match what the database stores (see canonical_ft_pt). */
+export const ftPtStatuses = [
+  { value: 'Full-Time', label: 'FT' },
+  { value: 'Part-Time', label: 'PT' },
+  { value: 'Adjunct', label: 'Adjunct' },
+];
 
 export const academicRanks = ['Professor', 'Associate Professor', 'Assistant Professor', 'Lecturer', 'Instructor', 'Visiting Professor', 'Senior Instructor', 'Practice Lecturer', 'Practice Instructor', 'Visiting Lecturer', 'Not Applicable'];
 

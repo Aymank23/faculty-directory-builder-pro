@@ -7,3 +7,4 @@
 - Evidence attachment is validated server-side in `attach_canonical_evidence` (path, type, size, existence). Why: client checks alone are bypassable.
 - Faculty Directory year presentation and filter choices use `src/lib/facultyDirectory.ts`; unchanged degree dates retain their stored precision. Why: year-only editing must not silently erase original dates.
 - Keep auth context identity and its hook in `src/contexts/authState.ts`, separate from the refreshable provider. Why: preview updates must not disconnect consumers from their provider.
+- FT/PT dropdowns use `ftPtStatuses` (stored values Full-Time/Part-Time/Adjunct, short labels) and read stored values through `ftPtFormValue`. Why: the database trigger rewrites FT/PT, so mismatched option values make saved statuses look empty.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { degreeYear, degreeDateForSave, directoryFtPtOptions } from '@/lib/facultyDirectory';
-import { campuses, disciplines, highestDegrees } from '@/lib/constants';
+import { degreeYear, degreeDateForSave, directoryFtPtOptions, ftPtFormValue } from '@/lib/facultyDirectory';
+import { campuses, disciplines, ftPtStatuses, highestDegrees } from '@/lib/constants';
 import { normalizeDiscipline } from '@/lib/normalize';
 import { CANONICAL_DISCIPLINES } from '@/lib/disciplines';
 
@@ -57,5 +57,17 @@ describe('Faculty Directory adjustments', () => {
     expect(campuses).toEqual(expect.arrayContaining([
       'Beirut & Byblos', 'Beirut & Online', 'Byblos & Online', 'Beirut & Byblos & Online',
     ]));
+  });
+
+  it('shows a saved FT, PT or Adjunct status again when the record is reopened', () => {
+    // The database stores FT as Full-Time and PT as Part-Time.
+    expect(ftPtFormValue('Full-Time')).toBe('Full-Time');
+    expect(ftPtFormValue('FT')).toBe('Full-Time');
+    expect(ftPtFormValue('Part-Time')).toBe('Part-Time');
+    expect(ftPtFormValue('PT')).toBe('Part-Time');
+    expect(ftPtFormValue('Adjunct')).toBe('Adjunct');
+    const values = ftPtStatuses.map((s) => s.value);
+    for (const stored of ['Full-Time', 'Part-Time', 'Adjunct']) expect(values).toContain(ftPtFormValue(stored));
+    expect(ftPtStatuses.map((s) => s.label)).toEqual(['FT', 'PT', 'Adjunct']);
   });
 });
