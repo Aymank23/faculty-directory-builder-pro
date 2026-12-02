@@ -14,10 +14,10 @@ import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { Users, Pencil, Trash2, Search, RotateCcw, Columns3, AlertTriangle, Filter as FilterIcon } from 'lucide-react';
+import { Users, Plus, Pencil, Trash2, Search, RotateCcw, Columns3, AlertTriangle, Filter as FilterIcon } from 'lucide-react';
 import { departments, campuses, academicRanks, ftPtStatuses, highestDegrees, facultyQualifications, facultySufficiencies, tenureStatuses, disciplines } from '@/lib/constants';
 import { normalizeNA, normalizeField, normalizeDepartment, normalizeDiscipline } from '@/lib/normalize';
-import { degreeYear, degreeDateForSave, directoryFtPtOptions, ftPtFormValue } from '@/lib/facultyDirectory';
+import { degreeYear, degreeDateForSave, directoryFtPtOptions, ftPtFormValue, newFacultyValidation } from '@/lib/facultyDirectory';
 
 /* ── Multi-select filter helper ───────────────────────── */
 const MultiSelectFilter = ({ label, options, selected, onChange, width = 'w-44' }: {
@@ -115,6 +115,7 @@ const FacultyDirectoryPage = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [editFaculty, setEditFaculty] = useState<any>(null);
+  const [creating, setCreating] = useState(false);
   const [editForm, setEditForm] = useState<any>({});
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
@@ -247,6 +248,7 @@ const FacultyDirectoryPage = () => {
   /* ── Edit dialog ───────────────────────────────────── */
 
   const openEdit = (f: any) => {
+    setCreating(false);
     setEditFaculty(f);
     setEditForm({
       first_name: f.first_name || '', last_name: f.last_name || '', middle_names: f.middle_names || '',
@@ -263,7 +265,11 @@ const FacultyDirectoryPage = () => {
   };
 
   const handleSave = async () => {
-    if (!editFaculty) return;
+    if ((!editFaculty && !creating) || !user || saving) return;
+    if (creating) {
+      const validation = newFacultyValidation(editForm);
+      if (validation) { toast.error(validation); return; }
+    }
     if (editForm.highest_degree_date && !/^\d{4}$/.test(editForm.highest_degree_date)) {
       toast.error('Enter the highest degree year as YYYY');
       return;
@@ -271,9 +277,9 @@ const FacultyDirectoryPage = () => {
     setSaving(true);
     const payload: Record<string, any> = {};
     for (const [key, val] of Object.entries(editForm)) {
-      let v: any = (val as string) || null;
+      let v: any = (creating ? String(val || '').trim() : val as string) || null;
       if (key === 'highest_degree_date') {
-        v = degreeDateForSave(String(val || ''), editFaculty.highest_degree_date);
+        v = degreeDateForSave(String(val || ''), editFaculty?.highest_degree_date);
       }
       // Canonicalize department aliases on save so future filters see one bucket.
       if (key === 'department' && v) {
@@ -287,16 +293,31 @@ const FacultyDirectoryPage = () => {
       }
       payload[key] = v;
     }
-    const { error } = await supabase.from('faculty_profiles').update(payload).eq('faculty_id', editFaculty.faculty_id);
-    if (error) { toast.error('Update failed'); setSaving(false); return; }
+    try {
+    let facultyId = editFaculty?.faculty_id;
+    if (creating) {
+      const { data, error } = await supabase.from('faculty_profiles').insert(payload).select('faculty_id').single();
+      if (error) throw error;
+      facultyId = data.faculty_id;
+    } else {
+      const { error } = await supabase.from('faculty_profiles').update(payload).eq('faculty_id', facultyId);
+      if (error) throw error;
+    }
     await supabase.from('audit_log').insert({
-      user_id: user!.id, action: 'faculty_profile_edited', target_record: editFaculty.faculty_id,
+      user_id: user.id, action: creating ? 'faculty_profile_created' : 'faculty_profile_edited', target_record: facultyId,
       target_table: 'faculty_profiles', details: { name: `${editForm.first_name} ${editForm.last_name}` },
     });
-    toast.success('Profile updated');
+    toast.success(creating ? 'Faculty added' : 'Profile updated');
     setEditFaculty(null);
-    setSaving(false);
-    queryClient.invalidateQueries({ queryKey: ['all-faculty'] });
+    setCreating(false);
+    if (creating) resetFilters();
+    await queryClient.invalidateQueries();
+    } catch (error) {
+      const failure = error as { code?: string; message?: string };
+      toast.error(failure.code === '23505' ? 'This Employee ID or faculty record already exists. Open the existing profile instead.' : failure.message || 'Could not save the faculty profile');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async () => {
@@ -346,12 +367,15 @@ const FacultyDirectoryPage = () => {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold font-serif text-foreground">Faculty Directory</h1>
             <p className="text-sm text-muted-foreground">All faculty profiles — {filtered.length} of {faculty.length} shown</p>
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => { openEdit({}); setEditFaculty(null); setCreating(true); setEditForm((f: any) => ({ ...f, ft_pt_status: '' })); }}>
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add Faculty
+            </Button>
             {faculty.length > 0 && (
               <Button variant="outline" size="sm" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => setClearAllOpen(true)}>
                 <Trash2 className="h-3.5 w-3.5 mr-1" /> Clear All
@@ -495,21 +519,21 @@ const FacultyDirectoryPage = () => {
         </Card>
 
         {/* Edit Dialog — all fields */}
-        <Dialog open={!!editFaculty} onOpenChange={() => setEditFaculty(null)}>
+        <Dialog open={!!editFaculty || creating} onOpenChange={open => { if (!open && !saving) { setEditFaculty(null); setCreating(false); } }}>
           <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-            <DialogHeader><DialogTitle className="font-serif">Edit Faculty Profile</DialogTitle></DialogHeader>
-            <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2"><Label>Title</Label><Input value={editForm.title} onChange={e => setEditForm((f: any) => ({ ...f, title: e.target.value }))} /></div>
-                <div className="space-y-2"><Label>First Name</Label><Input value={editForm.first_name} onChange={e => setEditForm((f: any) => ({ ...f, first_name: e.target.value }))} /></div>
-                <div className="space-y-2"><Label>Last Name</Label><Input value={editForm.last_name} onChange={e => setEditForm((f: any) => ({ ...f, last_name: e.target.value }))} /></div>
+            <DialogHeader><DialogTitle className="font-serif">{creating ? 'Add Faculty' : 'Edit Faculty Profile'}</DialogTitle></DialogHeader>
+            <form onSubmit={event => { event.preventDefault(); void handleSave(); }} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-2"><Label htmlFor="faculty-title">Title</Label><Input id="faculty-title" value={editForm.title} onChange={e => setEditForm((f: any) => ({ ...f, title: e.target.value }))} /></div>
+                <div className="space-y-2"><Label htmlFor="faculty-first_name">First Name</Label><Input id="faculty-first_name" required={creating} value={editForm.first_name} onChange={e => setEditForm((f: any) => ({ ...f, first_name: e.target.value }))} /></div>
+                <div className="space-y-2"><Label htmlFor="faculty-last_name">Last Name</Label><Input id="faculty-last_name" required={creating} value={editForm.last_name} onChange={e => setEditForm((f: any) => ({ ...f, last_name: e.target.value }))} /></div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Middle Names</Label><Input value={editForm.middle_names} onChange={e => setEditForm((f: any) => ({ ...f, middle_names: e.target.value }))} /></div>
-                <div className="space-y-2"><Label>Employee ID</Label><Input value={editForm.employee_id} onChange={e => setEditForm((f: any) => ({ ...f, employee_id: e.target.value }))} /></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2"><Label htmlFor="faculty-middle_names">Middle Names</Label><Input id="faculty-middle_names" value={editForm.middle_names} onChange={e => setEditForm((f: any) => ({ ...f, middle_names: e.target.value }))} /></div>
+                <div className="space-y-2"><Label htmlFor="faculty-employee_id">Employee ID</Label><Input id="faculty-employee_id" value={editForm.employee_id} onChange={e => setEditForm((f: any) => ({ ...f, employee_id: e.target.value }))} /></div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Email</Label><Input value={editForm.email} onChange={e => setEditForm((f: any) => ({ ...f, email: e.target.value }))} /></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2"><Label htmlFor="faculty-email">Email</Label><Input id="faculty-email" type="email" value={editForm.email} onChange={e => setEditForm((f: any) => ({ ...f, email: e.target.value }))} /></div>
                 <div className="space-y-2">
                   <Label>Department</Label>
                   <Select value={editForm.department} onValueChange={v => setEditForm((f: any) => ({ ...f, department: v }))}>
@@ -518,7 +542,7 @@ const FacultyDirectoryPage = () => {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Discipline (AACSB)</Label>
                   <Select value={editForm.discipline} onValueChange={v => setEditForm((f: any) => ({ ...f, discipline: v }))}>
@@ -526,9 +550,9 @@ const FacultyDirectoryPage = () => {
                     <SelectContent>{disciplines.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2"><Label>Discipline / Program (free text)</Label><Input value={editForm.discipline_program} onChange={e => setEditForm((f: any) => ({ ...f, discipline_program: e.target.value }))} /></div>
+                <div className="space-y-2"><Label htmlFor="faculty-discipline_program">Discipline / Program (free text)</Label><Input id="faculty-discipline_program" value={editForm.discipline_program} onChange={e => setEditForm((f: any) => ({ ...f, discipline_program: e.target.value }))} /></div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Campus</Label>
                   <Select value={editForm.campus} onValueChange={v => setEditForm((f: any) => ({ ...f, campus: v }))}>
@@ -544,8 +568,8 @@ const FacultyDirectoryPage = () => {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Admin Title</Label><Input value={editForm.admin_title} onChange={e => setEditForm((f: any) => ({ ...f, admin_title: e.target.value }))} /></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2"><Label htmlFor="faculty-admin_title">Admin Title</Label><Input id="faculty-admin_title" value={editForm.admin_title} onChange={e => setEditForm((f: any) => ({ ...f, admin_title: e.target.value }))} /></div>
                 <div className="space-y-2">
                   <Label>AACSB Classification</Label>
                   <Select value={editForm.faculty_qualification} onValueChange={v => setEditForm((f: any) => ({ ...f, faculty_qualification: v }))}>
@@ -554,7 +578,7 @@ const FacultyDirectoryPage = () => {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Participation Status</Label>
                   <Select value={editForm.faculty_sufficiency} onValueChange={v => setEditForm((f: any) => ({ ...f, faculty_sufficiency: v }))}>
@@ -570,11 +594,11 @@ const FacultyDirectoryPage = () => {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>FT/PT Status</Label>
                   <Select value={editForm.ft_pt_status} onValueChange={v => setEditForm((f: any) => ({ ...f, ft_pt_status: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                     <SelectContent>{ftPtStatuses.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
@@ -586,23 +610,23 @@ const FacultyDirectoryPage = () => {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2"><Label htmlFor="highest-degree-year">Date of Highest Degree</Label><Input id="highest-degree-year" inputMode="numeric" placeholder="YYYY" maxLength={4} value={editForm.highest_degree_date} onChange={e => setEditForm((f: any) => ({ ...f, highest_degree_date: e.target.value.replace(/\D/g, '').slice(0, 4) }))} /></div>
-                <div className="space-y-2"><Label>Date Joining AKSOB</Label><Input type="date" value={editForm.date_joining_aksob} onChange={e => setEditForm((f: any) => ({ ...f, date_joining_aksob: e.target.value }))} /></div>
+                <div className="space-y-2"><Label htmlFor="faculty-date_joining_aksob">Date Joining AKSOB</Label><Input id="faculty-date_joining_aksob" type="date" value={editForm.date_joining_aksob} onChange={e => setEditForm((f: any) => ({ ...f, date_joining_aksob: e.target.value }))} /></div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Degree Major</Label><Input value={editForm.degree_major} onChange={e => setEditForm((f: any) => ({ ...f, degree_major: e.target.value }))} /></div>
-                <div className="space-y-2"><Label>Degree Institution</Label><Input value={editForm.degree_institution} onChange={e => setEditForm((f: any) => ({ ...f, degree_institution: e.target.value }))} /></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2"><Label htmlFor="faculty-degree_major">Degree Major</Label><Input id="faculty-degree_major" value={editForm.degree_major} onChange={e => setEditForm((f: any) => ({ ...f, degree_major: e.target.value }))} /></div>
+                <div className="space-y-2"><Label htmlFor="faculty-degree_institution">Degree Institution</Label><Input id="faculty-degree_institution" value={editForm.degree_institution} onChange={e => setEditForm((f: any) => ({ ...f, degree_institution: e.target.value }))} /></div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Degree Country</Label><Input value={editForm.degree_country} onChange={e => setEditForm((f: any) => ({ ...f, degree_country: e.target.value }))} /></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2"><Label htmlFor="faculty-degree_country">Degree Country</Label><Input id="faculty-degree_country" value={editForm.degree_country} onChange={e => setEditForm((f: any) => ({ ...f, degree_country: e.target.value }))} /></div>
                 <div />
               </div>
-            </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setEditFaculty(null)}>Cancel</Button>
-              <Button onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
+              <Button type="button" variant="outline" disabled={saving} onClick={() => { setEditFaculty(null); setCreating(false); }}>Cancel</Button>
+              <Button type="submit" disabled={saving}>{saving ? 'Saving…' : creating ? 'Add Faculty' : 'Save Changes'}</Button>
             </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
 

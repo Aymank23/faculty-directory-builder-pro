@@ -1,6 +1,8 @@
 # Roadmap — AKSOB Dashboard V2 (Rev. 2 baseline, pilot only)
 
 ## Dashboard adjustments — 2 Dec 2026
+- [x] Add manual faculty creation using the Directory profile form; all 50 regression tests pass.
+- [ ] Verify manual creation while signed in as admin — blocked: temporary auth user has no app account; no role-grant tool is available.
 - [x] Show IC counts per instructor (total, verified, under review, school points) on the Master Dashboard, with sorting and Excel export.
 - [x] Add BE and MSc to the Highest Degree dropdown.
 - [x] Let admins and HoDs import a CV for a faculty member from that member's profile.

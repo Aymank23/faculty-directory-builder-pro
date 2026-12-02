@@ -23,3 +23,11 @@ export function ftPtFormValue(value?: string | null): string {
   if (key === 'adjunct') return 'Adjunct';
   return raw;
 }
+
+/** Names are required for manual creation; all other profile details can be completed later. */
+export function newFacultyValidation(form: Record<string, string>): string | null {
+  if (!form.first_name?.trim() || !form.last_name?.trim()) return 'First name and last name are required';
+  if (form.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return 'Enter a valid email address';
+  if (form.highest_degree_date && !/^\d{4}$/.test(form.highest_degree_date)) return 'Enter the highest degree year as YYYY';
+  return null;
+}

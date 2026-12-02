@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { degreeYear, degreeDateForSave, directoryFtPtOptions, ftPtFormValue } from '@/lib/facultyDirectory';
+import { degreeYear, degreeDateForSave, directoryFtPtOptions, ftPtFormValue, newFacultyValidation } from '@/lib/facultyDirectory';
 import { campuses, disciplines, ftPtStatuses, highestDegrees } from '@/lib/constants';
 import { normalizeDiscipline } from '@/lib/normalize';
 import { CANONICAL_DISCIPLINES } from '@/lib/disciplines';
 
 describe('Faculty Directory adjustments', () => {
+  it('requires both names for a new faculty profile', () => {
+    expect(newFacultyValidation({ first_name: ' ', last_name: 'Abboud' })).not.toBeNull();
+    expect(newFacultyValidation({ first_name: 'Elsa', last_name: '' })).not.toBeNull();
+    expect(newFacultyValidation({ first_name: 'Elsa', last_name: 'Abboud' })).toBeNull();
+  });
+  it('validates optional email and four-digit degree year on creation', () => {
+    const names = { first_name: 'Elsa', last_name: 'Abboud' };
+    expect(newFacultyValidation({ ...names, email: 'invalid' })).not.toBeNull();
+    expect(newFacultyValidation({ ...names, highest_degree_date: '20' })).not.toBeNull();
+    expect(newFacultyValidation({ ...names, email: 'elsa@example.com', highest_degree_date: '2007' })).toBeNull();
+  });
   it('offers SUP as a standalone AACSB discipline', () => {
     expect(disciplines).toContain('SUP');
     expect(CANONICAL_DISCIPLINES).toContain('SUP');
