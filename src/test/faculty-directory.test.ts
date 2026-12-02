@@ -64,6 +64,11 @@ describe('Faculty Directory adjustments', () => {
     ]));
   });
 
+  it('offers MGT & HOM as one discipline option', () => {
+    expect(disciplines).toContain('MGT & HOM');
+    expect(normalizeDiscipline('MGT & HOM')).toBe('MGT & HOM');
+  });
+
   it('offers all four requested campus combinations', () => {
     expect(campuses).toEqual(expect.arrayContaining([
       'Beirut & Byblos', 'Beirut & Online', 'Byblos & Online', 'Beirut & Byblos & Online',
