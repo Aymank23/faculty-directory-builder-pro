@@ -8,3 +8,5 @@
 - Faculty Directory year presentation and filter choices use `src/lib/facultyDirectory.ts`; unchanged degree dates retain their stored precision. Why: year-only editing must not silently erase original dates.
 - Keep auth context identity and its hook in `src/contexts/authState.ts`, separate from the refreshable provider. Why: preview updates must not disconnect consumers from their provider.
 - FT/PT dropdowns use `ftPtStatuses` (stored values Full-Time/Part-Time/Adjunct, short labels) and read stored values through `ftPtFormValue`. Why: the database trigger rewrites FT/PT, so mismatched option values make saved statuses look empty.
+- Per-instructor IC counts come from `instructorIcCounts` in `src/lib/instructorIcs.ts` (confirmed author links only; points use Table 8.1 eligibility). Why: instructor totals must reconcile with Table 8.1.
+- Admin/HoD CV imports reuse the Upload CV page with `?faculty=<faculty_id>`; non-faculty users never claim or create a profile there. Why: one CV pipeline, and imports land on the chosen faculty member.

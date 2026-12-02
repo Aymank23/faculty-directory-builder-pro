@@ -13,7 +13,7 @@ describe('Faculty Directory adjustments', () => {
 
   it('offers every requested highest degree option once', () => {
     expect(highestDegrees).toEqual(expect.arrayContaining([
-      'BT', 'EMA', 'EMBA', 'JID', 'LLM', 'MD', 'MSA', 'MMB', 'MPA', 'PDBP', 'SJD', 'MSE',
+      'BT', 'EMA', 'EMBA', 'JID', 'LLM', 'MD', 'MSA', 'MMB', 'MPA', 'PDBP', 'SJD', 'MSE', 'BE', 'MSc',
     ]));
     expect(highestDegrees.filter(degree => degree === 'MD')).toHaveLength(1);
   });

@@ -3,7 +3,7 @@ import AppLayout from '@/components/AppLayout';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Upload } from 'lucide-react';
 import FacultyDashboard from '@/components/v2/FacultyDashboard';
 
 // Admin / HoD view of the SAME Individual Faculty Dashboard faculty see — no duplicate profile.
@@ -37,6 +37,9 @@ const AdminFacultyProfilePage = () => {
             <h1 className="text-2xl font-bold font-serif text-foreground">{name}</h1>
             <p className="text-sm text-muted-foreground">Individual Faculty Dashboard</p>
           </div>
+          <Button asChild size="sm" className="ml-auto">
+            <Link to={`/upload-cv?faculty=${profile.faculty_id}`}><Upload className="h-4 w-4 mr-2" /> Import CV</Link>
+          </Button>
         </div>
         <FacultyDashboard profile={profile} archiveTitle="Uploaded CVs (archive)" />
       </div>

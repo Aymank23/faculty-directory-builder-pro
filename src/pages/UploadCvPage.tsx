@@ -12,6 +12,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Upload, FileText, Loader2, Check, X, AlertTriangle, Pencil, Trash2,
@@ -159,6 +160,9 @@ function titleSimilarity(a: string, b: string): number {
 
 const UploadCvPage = () => {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  // Admins / HoDs import a CV on behalf of a faculty member: /upload-cv?faculty=<faculty_id>.
+  const targetFacultyId = user?.role !== 'faculty' ? searchParams.get('faculty') : null;
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -179,8 +183,12 @@ const UploadCvPage = () => {
   const [progressStage, setProgressStage] = useState<'idle' | 'upload' | 'parse' | 'extract' | 'preview' | 'save'>('idle');
 
   const { data: profile } = useQuery({
-    queryKey: ['my-profile', user?.id],
+    queryKey: ['my-profile', user?.id, targetFacultyId],
     queryFn: async () => {
+      if (targetFacultyId) {
+        const { data } = await supabase.from('faculty_profiles').select('*').eq('faculty_id', targetFacultyId).maybeSingle();
+        return data;
+      }
       // Use maybeSingle + ordering so duplicate rows never break the lookup.
       const { data } = await supabase
         .from('faculty_profiles')
@@ -356,18 +364,22 @@ const UploadCvPage = () => {
     try {
       // ─── Resolve faculty_profile (look up by user_id, never trust stale cache) ─
       let workingProfile: any = null;
-      const { data: existing, error: lookupErr } = await supabase
-        .from('faculty_profiles')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle();
+      const { data: existing, error: lookupErr } = targetFacultyId
+        ? await supabase.from('faculty_profiles').select('*').eq('faculty_id', targetFacultyId).maybeSingle()
+        : await supabase
+          .from('faculty_profiles')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
       if (lookupErr) {
         console.error('[Save CV] profile lookup error', lookupErr);
         throw new Error(`Profile lookup failed: ${lookupErr.message}`);
       }
       workingProfile = existing;
+      if (targetFacultyId && !workingProfile) throw new Error('This faculty profile could not be found or you do not have access to it.');
+      if (!targetFacultyId && user.role !== 'faculty') throw new Error('Open a faculty profile and use Import CV to choose whose CV this is.');
 
       // Fallback: profile may already exist (created via import/seed) but not linked to this auth user.
       // Match by email or employee_id, then claim it by setting user_id, to avoid unique-constraint collisions.
@@ -754,9 +766,16 @@ const UploadCvPage = () => {
     <AppLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold font-serif text-foreground">Upload CV</h1>
-          <p className="text-sm text-muted-foreground">Upload your CV to auto-fill your profile, intellectual contributions, and all AACSB data</p>
+          <h1 className="text-2xl font-bold font-serif text-foreground">{targetFacultyId ? 'Import CV' : 'Upload CV'}</h1>
+          <p className="text-sm text-muted-foreground">
+            {targetFacultyId
+              ? <>Importing for <span className="font-medium text-foreground">{profile ? [profile.first_name, profile.last_name].filter(Boolean).join(' ') : '…'}</span>. New publications start Under Review. <Link to={`/faculty/${targetFacultyId}`} className="underline">Back to profile</Link></>
+              : 'Upload your CV to auto-fill your profile, intellectual contributions, and all AACSB data'}
+          </p>
         </div>
+        {user?.role !== 'faculty' && !targetFacultyId && (
+          <Card><CardContent className="py-6 text-sm text-muted-foreground">Open a faculty member's profile from the Master Dashboard and choose <span className="font-medium text-foreground">Import CV</span>.</CardContent></Card>
+        )}
         <div className="flex items-center gap-4 text-sm">
           {['Upload', 'Review & Edit', 'Complete'].map((label, i) => {
             const stepMap = ['upload', 'review', 'done'];
@@ -773,7 +792,7 @@ const UploadCvPage = () => {
             );
           })}
         </div>
-        {step === 'upload' && (
+        {step === 'upload' && (user?.role === 'faculty' || !!targetFacultyId) && (
           <Card>
             <CardHeader>
               <CardTitle className="font-serif text-lg flex items-center gap-2">

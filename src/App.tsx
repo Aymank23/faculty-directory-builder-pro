@@ -59,7 +59,7 @@ const App = () => (
             {/* Faculty routes */}
             <Route path="/overview" element={<Navigate to="/profile" replace />} />
             <Route path="/profile" element={<ProtectedRoute allowedRoles={['faculty']}><FacultyProfilePage /></ProtectedRoute>} />
-            <Route path="/upload-cv" element={<ProtectedRoute allowedRoles={['faculty']}><UploadCvPage /></ProtectedRoute>} />
+            <Route path="/upload-cv" element={<ProtectedRoute allowedRoles={['faculty', 'admin', 'hod']}><UploadCvPage /></ProtectedRoute>} />
             <Route path="/teaching-load" element={<ProtectedRoute allowedRoles={['faculty']}><TeachingLoadPage /></ProtectedRoute>} />
             <Route path="/add-contribution" element={<ProtectedRoute allowedRoles={['faculty']}><AddContributionPage /></ProtectedRoute>} />
             <Route path="/my-repository" element={<ProtectedRoute allowedRoles={['faculty']}><MyRepositoryPage /></ProtectedRoute>} />

@@ -9,7 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Eye } from 'lucide-react';
+import { Download, Eye } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { instructorIcCounts, emptyInstructorCount } from '@/lib/instructorIcs';
 import { fetchSchoolCanonical } from '@/lib/canonicalData';
 import { normalizeDepartment } from '@/lib/normalize';
 import {
@@ -19,6 +21,7 @@ import {
 import Table81View from '@/components/v2/Table81View';
 
 const ALL = 'all';
+type IcSort = 'name' | 'total' | 'verified' | 'points';
 const NOT_SET = 'Not set';
 const val = (v: any) => (v && String(v).trim()) || NOT_SET;
 
@@ -57,6 +60,7 @@ const MasterDashboardPage = () => {
   const [tab, setTab] = useState('overview');
   const [year, setYear] = useState(ALL);
   const [ff, setFf] = useState<FacFilter>({ dept: ALL, disc: ALL, ps: ALL, cls: ALL, q: '' });
+  const [icSort, setIcSort] = useState<IcSort>('name');
   const { data, isLoading } = useQuery({ queryKey: ['v2-school'], queryFn: fetchSchoolCanonical });
 
   const faculty = useMemo(() => (data?.faculty || []).map((f: any) => ({ ...f, department: f.department ? normalizeDepartment(f.department) : null })), [data]);
@@ -67,6 +71,9 @@ const MasterDashboardPage = () => {
     const fmap = new Map(faculty.map((f: any) => [f.faculty_id, f]));
     return buildTable81(icsYear, data?.authors || [], (id) => (fmap.get(id) as any)?.discipline || null);
   }, [icsYear, data, faculty]);
+
+  const icCounts = useMemo(() => instructorIcCounts(icsYear, data?.authors || []), [icsYear, data]);
+  const icOf = (id: string) => icCounts.get(id) || emptyInstructorCount();
 
   const count = (rows: any[], fn: (r: any) => string) => rows.reduce((m: Record<string, number>, r) => ((m[fn(r)] = (m[fn(r)] || 0) + 1), m), {});
   const fmap = useMemo(() => new Map(faculty.map((f: any) => [f.faculty_id, f])), [faculty]);
@@ -80,7 +87,25 @@ const MasterDashboardPage = () => {
     (ff.ps === ALL || val(f.faculty_sufficiency) === ff.ps) &&
     (ff.cls === ALL || val(f.faculty_qualification) === ff.cls) &&
     (!ff.q || `${f.first_name} ${f.last_name} ${f.employee_id || ''}`.toLowerCase().includes(ff.q.toLowerCase())),
-  ).sort((a: any, b: any) => `${a.last_name}`.localeCompare(`${b.last_name}`));
+  ).sort((a: any, b: any) => {
+    const byName = `${a.last_name}`.localeCompare(`${b.last_name}`);
+    if (icSort === 'name') return byName;
+    const ca = icOf(a.faculty_id), cb = icOf(b.faculty_id);
+    return (cb[icSort] - ca[icSort]) || byName;
+  });
+
+  const exportInstructors = () => {
+    const rows = filteredFaculty.map((f: any) => {
+      const c = icOf(f.faculty_id);
+      return {
+        Name: `${f.first_name || ''} ${f.last_name || ''}`.trim(), 'Employee ID': f.employee_id || '', Department: f.department || '', Discipline: f.discipline || '',
+        'Total ICs': c.total, Verified: c.verified, 'Under Review': c.underReview, 'In Table 8.1': c.qualifying, 'School Points': +c.points.toFixed(2), 'Suggested (unconfirmed)': c.suggested,
+      };
+    });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'ICs by Instructor');
+    XLSX.writeFile(wb, `AKSOB_ICs_by_Instructor${year === ALL ? '' : `_${year}`}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
 
   const opts = (fn: (f: any) => string) => [...new Set(faculty.map(fn))].sort();
   const counted = t81.counted;
@@ -97,10 +122,10 @@ const MasterDashboardPage = () => {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <TabsList>
               <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="faculty">Faculty</TabsTrigger>
+              <TabsTrigger value="faculty">Faculty &amp; ICs</TabsTrigger>
               <TabsTrigger value="t81">Table 8.1</TabsTrigger>
             </TabsList>
-            {tab !== 'faculty' && (
+            {(
               <Select value={year} onValueChange={setYear}>
                 <SelectTrigger className="w-40"><SelectValue placeholder="Year" /></SelectTrigger>
                 <SelectContent><SelectItem value={ALL}>All years</SelectItem>{years.map((y: any) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
@@ -146,12 +171,24 @@ const MasterDashboardPage = () => {
                 </Select>
               ))}
               <Button variant="ghost" size="sm" onClick={() => setFf({ dept: ALL, disc: ALL, ps: ALL, cls: ALL, q: '' })}>Clear</Button>
+              <Select value={icSort} onValueChange={(v) => setIcSort(v as IcSort)}>
+                <SelectTrigger className="w-48" aria-label="Sort instructors"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="name">Sort: Name</SelectItem>
+                  <SelectItem value="total">Sort: Most ICs</SelectItem>
+                  <SelectItem value="verified">Sort: Most verified ICs</SelectItem>
+                  <SelectItem value="points">Sort: Most school points</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="sm" className="ml-auto" onClick={exportInstructors}><Download className="h-4 w-4 mr-1" /> Export ICs by instructor</Button>
             </div>
-            <p className="text-xs text-muted-foreground">{filteredFaculty.length} faculty</p>
+            <p className="text-xs text-muted-foreground">
+              {filteredFaculty.length} faculty{year === ALL ? '' : ` · ICs from ${year}`}. Total ICs counts publications where the instructor is a confirmed AKSOB author; School Points counts only Verified ICs in Table 8.1, split between co-authors.
+            </p>
             <Card>
               <CardContent className="p-0 overflow-x-auto">
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Department</TableHead><TableHead>Discipline</TableHead><TableHead>Participating / Supporting</TableHead><TableHead>AACSB Classification</TableHead><TableHead className="w-16 text-right">Profile</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Department</TableHead><TableHead>Discipline</TableHead><TableHead>Participating / Supporting</TableHead><TableHead>AACSB Classification</TableHead><TableHead className="text-right">Total ICs</TableHead><TableHead className="text-right">Verified</TableHead><TableHead className="text-right">Under Review</TableHead><TableHead className="text-right">School Points</TableHead><TableHead className="w-16 text-right">Profile</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {filteredFaculty.map((f: any) => (
                       <TableRow key={f.faculty_id}>
@@ -160,6 +197,12 @@ const MasterDashboardPage = () => {
                         <TableCell className="text-sm">{f.discipline || '—'}</TableCell>
                         <TableCell className="text-sm">{f.faculty_sufficiency || '—'}</TableCell>
                         <TableCell className="text-sm">{f.faculty_qualification || '—'}</TableCell>
+                        {(() => { const c = icOf(f.faculty_id); return (<>
+                          <TableCell className="text-right font-medium" title={c.suggested ? `${c.suggested} more as suggested co-author (awaiting confirmation)` : undefined}>{c.total}{c.suggested ? <span className="text-xs text-muted-foreground"> +{c.suggested}</span> : null}</TableCell>
+                          <TableCell className="text-right text-sm">{c.verified}</TableCell>
+                          <TableCell className="text-right text-sm">{c.underReview}</TableCell>
+                          <TableCell className="text-right text-sm">{fmt81(c.points)}</TableCell>
+                        </>); })()}
                         <TableCell className="text-right">
                           <Button asChild variant="ghost" size="sm" aria-label={`Open ${f.first_name} ${f.last_name}`}><Link to={`/faculty/${f.faculty_id}`}><Eye className="h-4 w-4" /></Link></Button>
                         </TableCell>

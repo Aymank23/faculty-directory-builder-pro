@@ -1,5 +1,10 @@
 # Roadmap — AKSOB Dashboard V2 (Rev. 2 baseline, pilot only)
 
+## Dashboard adjustments — 2 Dec 2026
+- [x] Show IC counts per instructor (total, verified, under review, school points) on the Master Dashboard, with sorting and Excel export.
+- [x] Add BE and MSc to the Highest Degree dropdown.
+- [x] Let admins and HoDs import a CV for a faculty member from that member's profile.
+
 ## Dashboard adjustments — 1 Dec 2026
 - [x] Rename AACSB discipline HTM to HOM while continuing to recognize existing HTM values.
 - [x] Add the eight requested AACSB discipline combinations.

@@ -46,7 +46,7 @@ export const academicRanks = ['Professor', 'Associate Professor', 'Assistant Pro
 
 export const highestDegrees = [
   'PhD', 'DBA', 'EdD', 'MBA', 'MS', 'MA', 'BS', 'BA', 'JD', 'DSc',
-  'BT', 'EMA', 'EMBA', 'JID', 'LLM', 'MD', 'MSA', 'MMB', 'MPA', 'PDBP', 'SJD', 'MSE',
+  'BT', 'EMA', 'EMBA', 'JID', 'LLM', 'MD', 'MSA', 'MMB', 'MPA', 'PDBP', 'SJD', 'MSE', 'BE', 'MSc',
 ];
 
 export const terms = ['Fall 2025', 'Spring 2026'];
