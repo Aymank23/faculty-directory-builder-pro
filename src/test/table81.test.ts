@@ -97,4 +97,13 @@ describe('Table 8.1 eligibility and reconciliation', () => {
     const three = buildTable81([ics[0]], au2, (f) => ({ f1: 'FIN', f2: 'ECO', f3: 'MKT' } as any)[f] || 'X');
     expect(three.rows.every((r) => Math.abs(r.portfolio.total - 1 / 3) < 1e-9)).toBe(true);
   });
+
+  it('reports legacy HTM faculty under HOM', () => {
+    const au3: IcAuthor[] = [
+      { canonical_ic_id: 'a', faculty_id: 'f1', department_snapshot: 'Hospitality', link_status: 'confirmed' },
+      { canonical_ic_id: 'a', faculty_id: 'f2', department_snapshot: 'Hospitality', link_status: 'confirmed' },
+    ];
+    const t = buildTable81([ics[0]], au3, (f) => (f === 'f1' ? 'HTM' : 'HOM'));
+    expect(t.rows.map((r) => [r.discipline, r.portfolio.total])).toEqual([['HOM', 1]]);
+  });
 });

@@ -13,7 +13,7 @@ import { Download, Eye } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { instructorIcCounts, emptyInstructorCount } from '@/lib/instructorIcs';
 import { fetchSchoolCanonical } from '@/lib/canonicalData';
-import { normalizeDepartment } from '@/lib/normalize';
+import { normalizeDepartment, normalizeDiscipline } from '@/lib/normalize';
 import {
   buildTable81, deriveTable81Type, normalizePortfolio, quartileBucket, fmt81,
   TABLE81_TYPES, PORTFOLIOS,
@@ -63,7 +63,7 @@ const MasterDashboardPage = () => {
   const [icSort, setIcSort] = useState<IcSort>('name');
   const { data, isLoading } = useQuery({ queryKey: ['v2-school'], queryFn: fetchSchoolCanonical });
 
-  const faculty = useMemo(() => (data?.faculty || []).map((f: any) => ({ ...f, department: f.department ? normalizeDepartment(f.department) : null })), [data]);
+  const faculty = useMemo(() => (data?.faculty || []).map((f: any) => ({ ...f, department: f.department ? normalizeDepartment(f.department) : null, discipline: val(f.discipline) === NOT_SET ? null : normalizeDiscipline(f.discipline) })), [data]);
   const icsYear = useMemo(() => (data?.ics || []).filter((ic) => year === ALL || String(ic.year) === year), [data, year]);
   const years = useMemo(() => [...new Set((data?.ics || []).map((i) => i.year).filter(Boolean))].sort((a: any, b: any) => b - a), [data]);
 

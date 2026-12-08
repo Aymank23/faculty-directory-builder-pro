@@ -11,3 +11,4 @@
 - Per-instructor IC counts come from `instructorIcCounts` in `src/lib/instructorIcs.ts` (confirmed author links only; points use Table 8.1 eligibility). Why: instructor totals must reconcile with Table 8.1.
 - Admin/HoD CV imports reuse the Upload CV page with `?faculty=<faculty_id>`; non-faculty users never claim or create a profile there. Why: one CV pipeline, and imports land on the chosen faculty member.
 - Manual faculty creation reuses the Directory profile dialog and existing database insert policies, without creating a login; invalidate reporting queries after saving. Why: one set of fields and newly added faculty appear in all views.
+- Discipline labels in reports and dashboard filters go through `normalizeDiscipline` (`disciplineLabel` in `src/lib/table81.ts` for Table 8.1). Why: legacy stored codes must not appear as separate disciplines.

@@ -2,6 +2,8 @@
 // derived reporting type, scholarship portfolio and IC point allocation.
 // Chain: Original CV Item Type → Historical AKSOB reporting type → Table 8.1 type (derived, never edited).
 
+import { normalizeDiscipline } from './disciplines';
+
 export const TABLE81_TYPES = [
   'Peer-Reviewed Journal Articles',
   'Additional Peer-/Editorial-Reviewed ICs',
@@ -119,6 +121,9 @@ export function primaryAuthor(authors: IcAuthor[], icId: string): IcAuthor | nul
  * (shares always sum to 1.00). 'primary' — whole IC to the primary author's discipline. Change here only.
  * Independent of School/Department points (author-based formulas in pointsFor).
  */
+/** Reporting label for a stored discipline: legacy codes fold into the current one (HTM → HOM); empty → Unassigned. */
+export const disciplineLabel = (d: string | null | undefined) => (d && String(d).trim() ? normalizeDiscipline(d) : 'Unassigned');
+
 export type DisciplineAllocation = 'fractional' | 'primary';
 export const DISCIPLINE_ALLOCATION: DisciplineAllocation = 'fractional';
 
@@ -128,8 +133,8 @@ export function disciplineShares(
 ): Record<string, number> {
   const conf = confirmedAuthors(authors, icId);
   if (!conf.length) return {};
-  if (mode === 'primary') return { [disciplineOf(primaryAuthor(authors, icId)!.faculty_id) || 'Unassigned']: 1 };
-  const discs = [...new Set(conf.map((a) => disciplineOf(a.faculty_id) || 'Unassigned'))];
+  if (mode === 'primary') return { [disciplineLabel(disciplineOf(primaryAuthor(authors, icId)!.faculty_id))]: 1 };
+  const discs = [...new Set(conf.map((a) => disciplineLabel(disciplineOf(a.faculty_id))))];
   return Object.fromEntries(discs.map((d) => [d, 1 / discs.length]));
 }
 
