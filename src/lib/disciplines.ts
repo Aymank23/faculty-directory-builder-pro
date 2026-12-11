@@ -24,6 +24,8 @@ export const CANONICAL_DISCIPLINES = [
   'ECO & FIN',
   'ITM & MGT & SUP',
   'MGT & HOM',
+  'HOM & MKT',
+  'ACC & MGT',
 ] as const;
 
 export type CanonicalDiscipline = typeof CANONICAL_DISCIPLINES[number];

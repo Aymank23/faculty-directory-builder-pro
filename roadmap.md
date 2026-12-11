@@ -1,5 +1,8 @@
 # Roadmap — AKSOB Dashboard V2 (Rev. 2 baseline, pilot only)
 
+## Dashboard adjustments — 11 Dec 2026
+- [x] Add HOM & MKT and ACC & MGT as single AACSB discipline options.
+
 ## Dashboard adjustments — 2 Dec 2026
 - [x] Add manual faculty creation using the Directory profile form; all 50 regression tests pass.
 - [ ] Verify manual creation while signed in as admin — blocked: temporary auth user has no app account; no role-grant tool is available.

@@ -17,7 +17,7 @@ export const disciplines = [
   'MGT', 'ECO', 'FIN', 'MKT', 'ACC', 'ACC & FIN', 'HOM', 'ITM', 'SUP',
   'FIN & MGT', 'ITM & SUP', 'MGT & SUP', 'MGT & MKT & SUP',
   'MGT & MKT', 'ACC & SUP', 'ECO & FIN', 'ITM & MGT & SUP',
-  'MGT & HOM',
+  'MGT & HOM', 'HOM & MKT', 'ACC & MGT',
 ];
 
 export const campuses = [
