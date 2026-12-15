@@ -42,3 +42,8 @@
 - [ ] Pilot title/outlet clean-up before genuine verification — needs reviewer
 - [x] D-8 — fractional discipline allocation (approved provisional)
 - [x] Phase 6 — school-wide canonicalisation (approved 12 Nov 2026): 1,505 legacy ICs linked, all new records Under Review
+
+## Faculty Directory — 15 Dec 2026
+- [x] Add three practice ranks to Academic Rank.
+- [x] Export / Import of Edit Profile fields (Excel) with preview before saving; tests pass.
+- [ ] Signed-in click-through of Export/Import — not done: no admin sign-in available this turn.

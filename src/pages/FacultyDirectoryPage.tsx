@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
+import * as XLSX from 'xlsx';
 import AppLayout from '@/components/AppLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,9 +15,10 @@ import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { Users, Plus, Pencil, Trash2, Search, RotateCcw, Columns3, AlertTriangle, Filter as FilterIcon } from 'lucide-react';
+import { Users, Plus, Pencil, Trash2, Search, RotateCcw, Columns3, AlertTriangle, Filter as FilterIcon, Download, Upload } from 'lucide-react';
 import { departments, campuses, academicRanks, ftPtStatuses, highestDegrees, facultyQualifications, facultySufficiencies, tenureStatuses, disciplines } from '@/lib/constants';
 import { normalizeNA, normalizeField, normalizeDepartment, normalizeDiscipline } from '@/lib/normalize';
+import { PROFILE_SHEET_COLUMNS, facultyToSheetRow, planFacultyImport, type FacultyImportPlan } from '@/lib/facultyProfileSheet';
 import { degreeYear, degreeDateForSave, directoryFtPtOptions, ftPtFormValue, newFacultyValidation } from '@/lib/facultyDirectory';
 
 /* ── Multi-select filter helper ───────────────────────── */
@@ -124,6 +126,10 @@ const FacultyDirectoryPage = () => {
   const [clearingAll, setClearingAll] = useState(false);
   const [visibleCols, setVisibleCols] = useState<Set<string>>(DEFAULT_VISIBLE);
   const [showInspection, setShowInspection] = useState(false);
+  const importRef = useRef<HTMLInputElement>(null);
+  const [importPlan, setImportPlan] = useState<FacultyImportPlan | null>(null);
+  const [importFileName, setImportFileName] = useState('');
+  const [importing, setImporting] = useState(false);
 
   // Filters — multi-select sets, derived from actual data
   const [search, setSearch] = useState('');
@@ -320,6 +326,61 @@ const FacultyDirectoryPage = () => {
     }
   };
 
+  /* ── Export / import of Edit Profile fields ────────── */
+
+  const handleExport = () => {
+    const rows = (filtered as any[]).map(facultyToSheetRow);
+    const ws = XLSX.utils.json_to_sheet(rows, { header: PROFILE_SHEET_COLUMNS.map(c => c.label) });
+    ws['!cols'] = PROFILE_SHEET_COLUMNS.map(c => ({ wch: Math.max(14, c.label.length + 2) }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Faculty Profiles');
+    XLSX.writeFile(wb, `AKSOB_Faculty_Profiles_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success(`Exported ${rows.length} faculty profiles`);
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: true });
+      const plan = planFacultyImport(rows, faculty as any[]);
+      if (plan.updates.length + plan.inserts.length + plan.unchanged + plan.skipped.length === 0) {
+        toast.error('No faculty rows were recognised. Use the columns from the exported file.');
+        return;
+      }
+      setImportFileName(file.name);
+      setImportPlan(plan);
+    } catch {
+      toast.error('Could not read this file. Please upload an Excel (.xlsx) or CSV file.');
+    }
+  };
+
+  const handleApplyImport = async () => {
+    if (!importPlan || !user || importing) return;
+    setImporting(true);
+    let updated = 0, added = 0;
+    const failures: string[] = [];
+    for (const u of importPlan.updates) {
+      const { error } = await supabase.from('faculty_profiles').update(u.changes).eq('faculty_id', u.faculty_id);
+      if (error) failures.push(`${u.name}: ${error.message}`); else updated++;
+    }
+    for (const row of importPlan.inserts) {
+      const { error } = await supabase.from('faculty_profiles').insert(row);
+      if (error) failures.push(`${row.first_name} ${row.last_name}: ${error.message}`); else added++;
+    }
+    await supabase.from('audit_log').insert({
+      user_id: user.id, action: 'faculty_profiles_imported', target_table: 'faculty_profiles',
+      details: { file: importFileName, updated, added, failed: failures.length },
+    });
+    await queryClient.invalidateQueries();
+    setImporting(false);
+    setImportPlan(null);
+    if (failures.length) toast.error(`${failures.length} row(s) could not be saved. First: ${failures[0]}`);
+    if (updated + added > 0) toast.success(`Import finished: ${updated} updated, ${added} added`);
+  };
+
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -376,6 +437,13 @@ const FacultyDirectoryPage = () => {
             <Button size="sm" onClick={() => { openEdit({}); setEditFaculty(null); setCreating(true); setEditForm((f: any) => ({ ...f, ft_pt_status: '' })); }}>
               <Plus className="h-3.5 w-3.5 mr-1" /> Add Faculty
             </Button>
+            <Button variant="outline" size="sm" onClick={handleExport} disabled={filtered.length === 0}>
+              <Download className="h-3.5 w-3.5 mr-1" /> Export
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => importRef.current?.click()}>
+              <Upload className="h-3.5 w-3.5 mr-1" /> Import
+            </Button>
+            <input ref={importRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" data-testid="faculty-import-file" onChange={handleImportFile} />
             {faculty.length > 0 && (
               <Button variant="outline" size="sm" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => setClearAllOpen(true)}>
                 <Trash2 className="h-3.5 w-3.5 mr-1" /> Clear All
@@ -639,6 +707,48 @@ const FacultyDirectoryPage = () => {
           title="Delete Faculty Record"
           description={`Are you sure you want to delete ${deleteTarget?.first_name} ${deleteTarget?.last_name}? This will also remove all their contributions, teaching load, qualifications, and related records.`}
         />
+
+        {/* Import preview */}
+        <Dialog open={!!importPlan} onOpenChange={open => { if (!open && !importing) setImportPlan(null); }}>
+          <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+            <DialogHeader><DialogTitle className="font-serif">Import Faculty Profiles</DialogTitle></DialogHeader>
+            {importPlan && (
+              <div className="space-y-3 text-sm">
+                <p className="text-muted-foreground break-all">{importFileName}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="default">{importPlan.updates.length} to update</Badge>
+                  <Badge variant="secondary">{importPlan.inserts.length} new</Badge>
+                  <Badge variant="outline">{importPlan.unchanged} unchanged</Badge>
+                  {importPlan.skipped.length > 0 && <Badge variant="outline" className="border-warning/40 text-warning">{importPlan.skipped.length} skipped</Badge>}
+                </div>
+                <p className="text-xs text-muted-foreground">Rows are matched by Employee ID, then email. Empty cells keep the value already saved.</p>
+                {importPlan.updates.length > 0 && (
+                  <div className="rounded-md border border-border max-h-40 overflow-y-auto p-2 text-xs space-y-1">
+                    {importPlan.updates.map(u => (
+                      <div key={u.faculty_id}><span className="font-medium">{u.name || 'Unnamed'}</span> — {Object.keys(u.changes).map(k => PROFILE_SHEET_COLUMNS.find(c => c.key === k)?.label ?? k).join(', ')}</div>
+                    ))}
+                  </div>
+                )}
+                {importPlan.inserts.length > 0 && (
+                  <div className="rounded-md border border-border max-h-32 overflow-y-auto p-2 text-xs space-y-1">
+                    {importPlan.inserts.map((r, i) => <div key={i}><span className="font-medium">{r.first_name} {r.last_name}</span> — new faculty</div>)}
+                  </div>
+                )}
+                {importPlan.skipped.length > 0 && (
+                  <div className="rounded-md border border-border max-h-32 overflow-y-auto p-2 text-xs space-y-1 text-muted-foreground">
+                    {importPlan.skipped.map(s => <div key={s.row}>Row {s.row}: {s.reason}</div>)}
+                  </div>
+                )}
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setImportPlan(null)} disabled={importing}>Cancel</Button>
+              <Button onClick={handleApplyImport} disabled={importing || !importPlan || importPlan.updates.length + importPlan.inserts.length === 0}>
+                {importing ? 'Importing…' : 'Import'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Clear All Confirm */}
         <DeleteConfirmDialog

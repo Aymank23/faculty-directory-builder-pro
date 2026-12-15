@@ -43,7 +43,9 @@ export const ftPtStatuses = [
   { value: 'Adjunct', label: 'Adjunct' },
 ];
 
-export const academicRanks = ['Professor', 'Associate Professor', 'Assistant Professor', 'Lecturer', 'Instructor', 'Visiting Professor', 'Senior Instructor', 'Practice Lecturer', 'Practice Instructor', 'Visiting Lecturer', 'Not Applicable'];
+export const academicRanks = ['Professor', 'Associate Professor', 'Assistant Professor', 'Lecturer', 'Instructor', 'Visiting Professor', 'Senior Instructor', 'Practice Lecturer', 'Practice Instructor', 'Visiting Lecturer',
+  'Associate Professor of Practice', 'Assistant Professor of Practice', 'Practice Assistant Instructor',
+  'Not Applicable'];
 
 export const highestDegrees = [
   'PhD', 'DBA', 'EdD', 'MBA', 'MS', 'MA', 'BS', 'BA', 'JD', 'DSc',

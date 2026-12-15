@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { degreeYear, degreeDateForSave, directoryFtPtOptions, ftPtFormValue, newFacultyValidation } from '@/lib/facultyDirectory';
-import { campuses, disciplines, ftPtStatuses, highestDegrees } from '@/lib/constants';
+import { academicRanks, campuses, disciplines, ftPtStatuses, highestDegrees } from '@/lib/constants';
+import { facultyToSheetRow, planFacultyImport } from '@/lib/facultyProfileSheet';
 import { normalizeDiscipline } from '@/lib/normalize';
 import { CANONICAL_DISCIPLINES } from '@/lib/disciplines';
 
@@ -92,5 +93,52 @@ describe('Faculty Directory adjustments', () => {
     const values = ftPtStatuses.map((s) => s.value);
     for (const stored of ['Full-Time', 'Part-Time', 'Adjunct']) expect(values).toContain(ftPtFormValue(stored));
     expect(ftPtStatuses.map((s) => s.label)).toEqual(['FT', 'PT', 'Adjunct']);
+  });
+});
+
+describe('Academic rank options', () => {
+  it('offers the three practice ranks', () => {
+    expect(academicRanks).toEqual(expect.arrayContaining([
+      'Associate Professor of Practice', 'Assistant Professor of Practice', 'Practice Assistant Instructor',
+    ]));
+  });
+});
+
+describe('Faculty profile import and export', () => {
+  const existing = [{
+    faculty_id: 'f1', employee_id: '199310400', first_name: 'Samar', last_name: 'Aad', email: 'samar@lau.edu.lb',
+    department: 'Management', discipline: 'MGT', campus: 'Beirut', academic_rank: 'Assistant Professor',
+    ft_pt_status: 'Full-Time', highest_degree: 'DBA', highest_degree_date: '2022-06-15',
+  }];
+
+  it('exports a profile with the Edit Profile labels, year-only degree date and FT label', () => {
+    const row = facultyToSheetRow(existing[0]);
+    expect(row['Employee ID']).toBe('199310400');
+    expect(row['Date of Highest Degree']).toBe('2022');
+    expect(row['FT/PT Status']).toBe('FT');
+  });
+
+  it('re-importing an unedited export changes nothing', () => {
+    const plan = planFacultyImport([facultyToSheetRow(existing[0])], existing);
+    expect(plan).toMatchObject({ updates: [], inserts: [], unchanged: 1, skipped: [] });
+  });
+
+  it('updates only edited cells, matched by Employee ID, and blank cells keep saved values', () => {
+    const plan = planFacultyImport([{ 'Employee ID': 199310400, 'Academic Rank': 'Associate Professor of Practice', Campus: '' }], existing);
+    expect(plan.updates).toEqual([{ faculty_id: 'f1', name: 'Samar Aad', changes: { academic_rank: 'Associate Professor of Practice' } }]);
+  });
+
+  it('matches by email when the Employee ID is missing', () => {
+    const plan = planFacultyImport([{ Email: 'Samar@LAU.edu.lb', 'FT/PT Status': 'PT' }], existing);
+    expect(plan.updates[0].changes).toEqual({ ft_pt_status: 'Part-Time' });
+  });
+
+  it('adds unmatched rows that have a name, and skips those without one', () => {
+    const plan = planFacultyImport([
+      { 'Employee ID': '777', 'First Name': 'Nour', 'Last Name': 'Haddad' },
+      { 'Employee ID': '888', Campus: 'Byblos' },
+    ], existing);
+    expect(plan.inserts).toEqual([{ employee_id: '777', first_name: 'Nour', last_name: 'Haddad' }]);
+    expect(plan.skipped).toHaveLength(1);
   });
 });
