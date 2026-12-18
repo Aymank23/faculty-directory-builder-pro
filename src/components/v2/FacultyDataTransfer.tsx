@@ -78,6 +78,7 @@ export default function FacultyDataTransfer({ profile }: { profile: any }) {
       const added = results.reduce((n, r) => n + r.added, 0);
       const linked = results.reduce((n, r) => n + r.linked, 0);
       const failed = results.filter((r) => r.failed > 0);
+      const notAdded = results.reduce((n, r) => n + r.notAdded, 0);
       if (added || linked) {
         await supabase.from('audit_log').insert({
           user_id: user!.id, action: 'faculty_sections_imported', target_table: 'faculty_profiles', target_record: fid,
@@ -87,6 +88,7 @@ export default function FacultyDataTransfer({ profile }: { profile: any }) {
       await qc.invalidateQueries();
       const parts = [`${added} added`];
       if (linked) parts.push(`${linked} linked to a publication already in the school records (awaiting confirmation)`);
+      if (notAdded) parts.push(`${notAdded} not added because the publication is archived or was already linked to this faculty member`);
       if (failed.length) toast.error(`${parts.join(', ')}. Not saved: ${failed.map((r) => `${r.failed} in ${r.sheet} (${r.error})`).join('; ')}`);
       else toast.success(`Import finished: ${parts.join(', ')}.`);
       setImportOpen(false); resetImport();

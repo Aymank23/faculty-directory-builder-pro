@@ -65,7 +65,7 @@ export const SHEETS: SheetDef[] = [
       { label: 'Activity', field: 'title' },
       { label: 'Year', field: 'year', type: 'year' },
       { label: 'Type / Role', field: 'activity_type', read: (r) => r.activity_type || r.original_cv_item_type },
-      { label: 'Description', field: 'apa_citation', read: (r) => r.apa_citation || r.journal_outlet },
+      { label: 'Description', field: 'apa_citation', read: (r) => r.journal_outlet || r.apa_citation },
     ],
   },
   {

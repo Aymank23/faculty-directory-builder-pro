@@ -47,11 +47,11 @@ export async function fetchFacultySectionRows(facultyId: string): Promise<Record
   };
 }
 
-export interface SheetImportResult { id: string; sheet: string; added: number; linked: number; failed: number; error?: string }
+export interface SheetImportResult { id: string; sheet: string; added: number; linked: number; notAdded: number; failed: number; error?: string }
 
 /** Save the new entries of one planned sheet. ICs go one by one through the shared submission check. */
 export async function applySheetImport(plan: SheetImportPlan, facultyId: string): Promise<SheetImportResult> {
-  const res: SheetImportResult = { id: plan.def.id, sheet: plan.def.sheet, added: 0, linked: 0, failed: 0 };
+  const res: SheetImportResult = { id: plan.def.id, sheet: plan.def.sheet, added: 0, linked: 0, notAdded: 0, failed: 0 };
   if (!plan.add.length) return res;
 
   if (plan.def.id !== 'ic') {
@@ -74,6 +74,13 @@ export async function applySheetImport(plan: SheetImportPlan, facultyId: string)
       // faculty member to it instead of creating a second copy. The link awaits confirmation.
       const dup = String(e?.message || '').match(/(?:DUPLICATE_DOI|POSSIBLE_DUPLICATE)[^(]*\(([0-9a-f-]{36})\)/i);
       if (!dup) { res.failed++; res.error = friendlyWriteError(e); continue; }
+      // An archived publication, or one this member is already linked to (e.g. a declined link),
+      // would gain nothing visible from a new link: leave it alone and say so.
+      const [{ data: pub }, { data: link }] = await Promise.all([
+        supabase.from('canonical_ics').select('archived_at').eq('id', dup[1]).maybeSingle(),
+        supabase.from('ic_authors').select('id').eq('canonical_ic_id', dup[1]).eq('faculty_id', facultyId).limit(1),
+      ]);
+      if (!pub || pub.archived_at || (link || []).length) { res.notAdded++; continue; }
       try { await submitCanonicalContribution({ facultyId, payload, linkTo: dup[1] }); res.linked++; }
       catch (e2) { res.failed++; res.error = friendlyWriteError(e2); }
     }
