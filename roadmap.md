@@ -47,3 +47,8 @@
 - [x] Add three practice ranks to Academic Rank.
 - [x] Export / Import of Edit Profile fields (Excel) with preview before saving; tests pass.
 - [ ] Signed-in click-through of Export/Import — not done: no admin sign-in available this turn.
+
+## Faculty member page — 18 Dec 2026
+- [x] Export Data / Import Data on the faculty member page (Master Dashboard → Faculty & ICs → faculty member), with a checkbox per section: IC, AE, PE, Services, Education / Degrees, Other Evidence.
+- [x] Import only adds new entries; entries already saved are skipped (owner's choice, 18 Dec).
+- [ ] Signed-in click-through with a real file — see status below.
